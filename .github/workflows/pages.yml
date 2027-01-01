@@ -23,10 +23,24 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-      - name: Unpack BLADE CROWN web build
+      - name: Unpack BLADE CROWN web build (POSIX-normalized)
         run: |
-          mkdir -p _site
-          unzip -q blade_crown_web.zip -d _site
+          python3 - <<'PY'
+          import zipfile, os
+          os.makedirs('_site', exist_ok=True)
+          count = 0
+          with zipfile.ZipFile('blade_crown_web.zip') as z:
+              for info in z.infolist():
+                  rel = info.filename.replace('\\', '/').lstrip('/')
+                  if not rel or rel.endswith('/'):
+                      continue
+                  out = os.path.join('_site', rel)
+                  os.makedirs(os.path.dirname(out), exist_ok=True)
+                  with open(out, 'wb') as f:
+                      f.write(z.read(info.filename))
+                  count += 1
+          print(f'Unpacked {count} files into _site/')
+          PY
           ls -la _site
       - name: Setup Pages
         uses: actions/configure-pages@v5
